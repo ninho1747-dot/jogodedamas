@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Damas Modernas</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --board-dark: #1e293b;
+            --board-light: #f8fafc;
+            --player1-color: #ef4444;
+            --player1-glow: rgba(239, 68, 68, 0.5);
+            --player2-color: #3b82f6;
+            --player2-glow: rgba(59, 130, 246, 0.5);
+            --selected-glow: #22c55e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            background: linear-gradient(to right, #ef4444, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        #menu-conexao {
+            background: rgba(30, 41, 59, 0.7);
+            padding: 20px;
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            margin-bottom: 20px;
+            max-width: 90vw;
+            width: 350px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s, opacity 0.2s;
+            width: 100%;
+            margin: 8px 0;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-red {
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+        }
+
+        #status {
+            margin: 10px 0;
+            font-size: 1.1rem;
+            font-weight: 500;
+            text-align: center;
+            height: 24px;
+        }
+
+        /* Tabuleiro Adaptável para Celular */
+        #board-container {
+            width: 100%;
+            max-width: 450px;
+            aspect-ratio: 1 / 1;
+            padding: 8px;
+            background: #020617;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        #board {
+            display: grid;
+            grid-template-columns: repeat(8, 100%);
+            grid-template-rows: repeat(8, 100%);
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            aspect-ratio: 1/1;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .dark-cell {
+            background-color: var(--board-dark);
+        }
+
+        .light-cell {
+            background-color: var(--board-light);
+        }
+
+        /* Peças Modernas */
+        .piece {
+            width: 80%;
+            height: 80%;
+            border-radius: 50%;
+            position: relative;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .piece::after {
+            content: '';
+            width: 60%;
+            height: 60%;
+            border-radius: 50%;
+            border: 2px rgba(255,255,255,0.2) dashed;
+        }
+
+        .p1-piece {
+            background: radial-gradient(circle at 30% 30%, #ff6b6b, var(--player1-color));
+        }
+
+        .p2-piece {
+            background: radial-gradient(circle at 30% 30%, #60a5fa, var(--player2-color));
+        }
+
+        /* Damas (Damas têm uma coroa sutil) */
+        .piece.king::before {
+            content: '👑';
+            position: absolute;
+            font-size: 1.2rem;
+            z-index: 2;
+        }
+
+        /* Efeitos Visuais */
+        .piece.selected {
+            transform: scale(1.08);
+            box-shadow: 0 0 15px var(--selected-glow);
+            border: 2px solid var(--selected-glow);
+        }
+
+        .highlight-move {
+            position: absolute;
+            width: 30%;
+            height: 30%;
+            background-color: rgba(34, 197, 94, 0.6);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 0.6; }
+            50% { transform: scale(1.1); opacity: 0.9; }
+            100% { transform: scale(0.9); opacity: 0.6; }
+        }
+
+        .disabled {
+            pointer-events: none;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Damas Online</h1>
+
+    <div id="menu-conexao">
+        <p style="margin-bottom: 12px; color: #94a3b8;">Escolha seu lado para jogar:</p>
+        <button class="btn btn-red" id="btn-p1" onclick="selecionarJogador(1)">Entrar como Jogador 1 (Vermelho)</button>
+        <button class="btn" id="btn-p2" onclick="selecionarJogador(2)">Entrar como Jogador 2 (Azul)</button>
+    </div>
+
+    <div id="status">Selecione um jogador para começar...</div>
+
+    <div id="board-container" class="disabled" id="game-area">
+        <div id="board"></div>
+    </div>
+
+    <script>
+        // Configurações do Jogo
+        let meuLado = null; // 1 ou 2
+        let turnoAtual = 1; // Vermelho começa
+        let pecaSelecionada = null;
+        let jogadasPossiveis = [];
+
+        // Matriz do tabuleiro: 0=vazio, 1=P1, 2=P2, 3=P1 Dama, 4=P2 Dama
+        let tabuleiro = [
+            [0, 2, 0, 2, 0, 2, 0, 2],
+            [2, 0, 2, 0, 2, 0, 2, 0],
+            [0, 2, 0, 2, 0, 2, 0, 2],
+            [0, 0, 0, 0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0],
+            [1, 0, 1, 0, 1, 0, 1, 0],
+            [0, 1, 0, 1, 0, 1, 0, 1],
+            [1, 0, 1, 0, 1, 0, 1, 0]
+        ];
+
+        const boardElement = document.getElementById('board');
+        const statusElement = document.getElementById('status');
+
+        function selecionarJogador(lado) {
+            meuLado = lado;
+            document.getElementById('menu-conexao').style.display = 'none';
+            document.getElementById('board-container').classList.remove('disabled');
+            
+            // Simulação de aviso. No sistema real, o WebSocket diria se o outro já entrou.
+            atualizarStatus();
+            renderBoard();
+        }
+
+        function atualizarStatus() {
+            if (turnoAtual === meuLado) {
+                statusElement.innerHTML = `Seu turno! (<span style="color: ${meuLado === 1 ? 'var(--player1-color)' : 'var(--player2-color)'}">${meuLado === 1 ? 'Vermelho' : 'Azul'}</span>)`;
+            } else {
+                statusElement.innerHTML = `Aguardando jogada do Jogador ${turnoAtual}...`;
+            }
+        }
+
+        function renderBoard() {
+            boardElement.innerHTML = '';
+            boardElement.style.gridTemplateColumns = 'repeat(8, 1fr)';
+            boardElement.style.gridTemplateRows = 'repeat(8, 1fr)';
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = `cell ${(r + c) % 2 === 0 ? 'light-cell' : 'dark-cell'}`;
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+
+                    const valor = tabuleiro[r][c];
+                    if (valor > 0) {
+                        const piece = document.createElement('div');
+                        piece.className = `piece ${valor === 1 || valor === 3 ? 'p1-piece' : 'p2-piece'}`;
+                        if (valor === 3 || valor === 4) piece.classList.add('king');
+                        
+                        if (pecaSelecionada && pecaSelecionada.r === r && pecaSelecionada.c === c) {
+                            piece.classList.add('selected');
+                        }
+
+                        cell.appendChild(piece);
+                    }
+
+                    // Destacar movimentos possíveis
+                    if (jogadasPossiveis.some(m => m.toR === r && m.toC === c)) {
+                        const highlight = document.createElement('div');
+                        highlight.className = 'highlight-move';
+                        cell.appendChild(highlight);
+                    }
+
+                    cell.addEventListener('click', () => ligarCliqueCelula(r, c));
+                    boardElement.appendChild(cell);
+                }
+            }
+        }
+
+        function ligarCliqueCelula(r, c) {
+            // Só joga se for o turno do jogador
+            if (turnoAtual !== meuLado) return;
+
+            const valor = tabuleiro[r][c];
+
+            // Se clicou em uma peça própria, seleciona
+            if (valor > 0 && ((meuLado === 1 && (valor === 1 || valor === 3)) || (meuLado === 2 && (valor === 2 || valor === 4)))) {
+                pecaSelecionada = { r, c };
+                calcularMovimentos(r, c);
+                renderBoard();
+                return;
+            }
+
+            // Se já tem peça selecionada e clicou em um movimento válido
+            const movimento = jogadasPossiveis.find(m => m.toR === r && m.toC === c);
+            if (pecaSelecionada && movimento) {
+                executarMovimento(movimento);
+            } else {
+                pecaSelecionada = null;
+                jogadasPossiveis = [];
+                renderBoard();
+            }
+        }
+
+        function calcularMovimentos(r, c) {
+            jogadasPossiveis = [];
+            const valor = tabuleiro[r][c];
+            const isKing = valor === 3 || valor === 4;
+            
+            // Direções de movimento (P1 sobe [-1], P2 desce [1])
+            let direcoes = [];
+            if (valor === 1 || isKing) direcoes.push({dr: -1, dc: -1}, {dr: -1, dc: 1});
+            if (valor === 2 || isKing) direcoes.push({dr: 1, dc: -1}, {dr: 1, dc: 1});
+
+            direcoes.forEach(d => {
+                let targetR = r + d.dr;
+                let targetC = c + d.dc;
+
+                if (targetR >= 0 && targetR < 8 && targetC >= 0 && targetC < 8) {
+                    let alvo = tabuleiro[targetR][targetC];
+                    // Movimento simples vazio
+                    if (alvo === 0) {
+                        jogadasPossiveis.push({ fromR: r, fromC: c, toR: targetR, toC: targetC, comeu: null });
+                    } 
+                    // Movimento de captura (comer peça)
+                    else if ((meuLado === 1 && (alvo === 2 || alvo === 4)) || (meuLado === 2 && (alvo === 1 || alvo === 3))) {
+                        let jumpR = targetR + d.dr;
+                        let jumpC = targetC + d.dc;
+                        if (jumpR >= 0 && jumpR < 8 && jumpC >= 0 && jumpC < 8 && tabuleiro[jumpR][jumpC] === 0) {
+                            jogadasPossiveis.push({ fromR: r, fromC: c, toR: jumpR, toC: jumpC, comeu: { r: targetR, c: targetC } });
+                        }
+                    }
+                }
+            });
+        }
+
+        function executarMovimento(mov) {
+            let peca = tabuleiro[mov.fromR][mov.fromC];
+            
+            // Transforma em Dama ao chegar no fim
+            if (meuLado === 1 && mov.toR === 0) peca = 3;
+            if (meuLado === 2 && mov.toR === 7) peca = 4;
+
+            // Atualiza posições
+            tabuleiro[mov.fromR][mov.fromC] = 0;
+            tabuleiro[mov.toR][mov.toC] = peca;
+
+            if (mov.comeu) {
+                tabuleiro[mov.comeu.r][mov.comeu.c] = 0;
+            }
+
+            // Reseta seleções
+            pecaSelecionada = null;
+            jogadasPossiveis = [];
+            
+            // Passa o turno
+            turnoAtual = turnoAtual === 1 ? 2 : 1;
+            
+            atualizarStatus();
+            renderBoard();
+
+            // =================================================================
+            // NOTA PARA O MULTIPLAYER REAL:
+            // Aqui você enviaria o objeto 'mov' para o servidor via WebSocket.
+            // Exemplo: socket.emit('jogada', mov);
+            // =================================================================
+        }
+    </script>
+</body>
+</html>
