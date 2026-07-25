@@ -171,7 +171,7 @@
             transition: transform 0.5s ease;
         }
 
-        /* Inversão para a visão do Jogador 2 */
+        /* Inversão de perspectiva do Jogador 2 */
         #board.flipped {
             transform: rotate(180deg);
         }
@@ -201,11 +201,11 @@
             -webkit-user-select: none;
             user-select: none;
             z-index: 2;
-            transition: transform 0.15s ease;
+            transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
         }
 
-        /* Desvira a peça/coroa se o tabuleiro estiver invertido */
-        #board.flipped .piece {
+        /* Desvira o ícone da coroa caso o tabuleiro esteja invertido */
+        #board.flipped .piece::before {
             transform: rotate(180deg);
         }
 
@@ -229,22 +229,12 @@
         }
 
         .piece.selected {
-            transform: scale(1.12);
             box-shadow: 0 0 15px var(--selected-glow);
             border: 2px solid var(--selected-glow);
             z-index: 4;
         }
 
-        #board.flipped .piece.selected {
-            transform: rotate(180deg) scale(1.12);
-        }
-
-        /* Animações */
-        .piece.animating-slide {
-            transition: transform 0.3s ease-in-out !important;
-            z-index: 10 !important;
-        }
-
+        /* Animações Corrigidas */
         .piece.animating-jump {
             animation: jumpArc 0.45s ease-in-out forwards !important;
             z-index: 10 !important;
@@ -252,7 +242,7 @@
 
         @keyframes jumpArc {
             0% { transform: translate(0, 0) scale(1); }
-            50% { transform: translate(calc(var(--delta-x) / 2), calc(var(--delta-y) / 2)) scale(1.45); box-shadow: 0 20px 25px rgba(0,0,0,0.6); }
+            50% { transform: translate(calc(var(--delta-x) / 2), calc(var(--delta-y) / 2)) scale(1.4); box-shadow: 0 20px 25px rgba(0,0,0,0.6); }
             100% { transform: translate(var(--delta-x), var(--delta-y)) scale(1); }
         }
 
@@ -347,13 +337,24 @@
     <button id="btn-reset" class="btn btn-red" onclick="resetarJogo()">Voltar ao Menu Principal</button>
 
     <script>
-        // CONFIGURAÇÃO DOS SERVIDORES STUN DO GOOGLE
         const peerConfig = {
             config: {
                 iceServers: [
                     { urls: 'stun:stun.l.google.com:19302' },
                     { urls: 'stun:stun1.l.google.com:19302' },
-                    { urls: 'stun:stun2.l.google.com:19302' }
+                    { urls: 'stun:stun2.l.google.com:19302' },
+                    { urls: 'stun:stun3.l.google.com:19302' },
+                    { urls: 'stun:stun4.l.google.com:19302' },
+                    {
+                        urls: 'turn:openrelay.metered.ca:80',
+                        username: 'openrelayproject',
+                        credential: 'openrelayproject'
+                    },
+                    {
+                        urls: 'turn:openrelay.metered.ca:443',
+                        username: 'openrelayproject',
+                        credential: 'openrelayproject'
+                    }
                 ]
             }
         };
@@ -555,7 +556,6 @@
             jogoAtivo = true;
             emAnimacao = false;
 
-            // Ajusta a rotação da visão se for o Jogador 2
             if (meuNumJogador === 2) {
                 boardElement.classList.add('flipped');
             } else {
@@ -868,7 +868,8 @@
             return todas;
         }
 
-        function executarMovimentoComAnimacao(mov, vemsenDaRede = false) {
+        // --- FUNÇÃO DE ANIMAÇÃO CORRIGIDA PARA RODAR LISINHA MESMO INVERTIDA ---
+        function executarMovimentoComAnimacao(mov, veioDaRede = false) {
             emAnimacao = true;
             pecaSelecionada = null;
             jogadasPossiveis = [];
@@ -891,10 +892,12 @@
             const fromRect = fromCell.getBoundingClientRect();
             const toRect = toCell.getBoundingClientRect();
 
-            // Ajuste no cálculo de deslocamento se o tabuleiro estiver invertido para o jogador 2
+            // Cálculo dos deltas visuais reais na tela
             let deltaX = toRect.left - fromRect.left;
             let deltaY = toRect.top - fromRect.top;
 
+            // Quando o tabuleiro está rotacionado em 180° no Jogador 2, 
+            // os eixos X e Y do elemento CSS pai ficam invertidos.
             if (meuNumJogador === 2) {
                 deltaX = -deltaX;
                 deltaY = -deltaY;
@@ -916,10 +919,7 @@
                     concluirMovimento(mov);
                 }, 460);
             } else {
-                pElem.classList.add('animating-slide');
-                pElem.style.transform = meuNumJogador === 2 
-                    ? `rotate(180deg) translate(${deltaX}px, ${deltaY}px)` 
-                    : `translate(${deltaX}px, ${deltaY}px)`;
+                pElem.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
 
                 setTimeout(() => {
                     concluirMovimento(mov);
