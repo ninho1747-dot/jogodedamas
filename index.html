@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Damas Modernas</title>
+    <title>Damas Modernas Pro - Desenvolvido por Thomas Guedes</title>
+    <!-- Biblioteca PeerJS para Conexão Online (WebRTC) -->
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -36,24 +38,72 @@
 
         h1 {
             font-size: 1.8rem;
-            margin-bottom: 10px;
-            font-weight: 600;
+            margin-bottom: 2px;
+            font-weight: 700;
             letter-spacing: 1px;
             background: linear-gradient(to right, #ef4444, #3b82f6);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
+        .subtitle {
+            color: #94a3b8;
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .credits-tag {
+            font-size: 0.75rem;
+            color: #38bdf8;
+            font-weight: 600;
+            margin-top: 12px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
         #menu-conexao {
-            background: rgba(30, 41, 59, 0.7);
+            background: rgba(30, 41, 59, 0.85);
             padding: 20px;
             border-radius: 16px;
             backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.1);
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             max-width: 90vw;
-            width: 350px;
+            width: 380px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .menu-group {
+            margin-bottom: 12px;
+            text-align: left;
+        }
+
+        .menu-label {
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            margin-bottom: 5px;
+            display: block;
+            font-weight: 600;
+        }
+
+        select, input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            background: #020617;
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
+            font-size: 0.9rem;
+            outline: none;
+            margin-bottom: 5px;
+            text-align: center;
+        }
+
+        select:focus, input[type="text"]:focus {
+            border-color: #3b82f6;
         }
 
         .btn {
@@ -61,50 +111,69 @@
             color: white;
             border: none;
             padding: 12px 24px;
-            font-size: 1rem;
+            font-size: 0.95rem;
             border-radius: 8px;
             cursor: pointer;
             font-weight: bold;
-            transition: transform 0.2s, opacity 0.2s;
+            transition: transform 0.2s, opacity 0.2s, box-shadow 0.2s;
             width: 100%;
-            margin: 8px 0;
+            margin: 6px 0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
         }
 
-        .btn:active {
-            transform: scale(0.98);
-        }
-
-        .btn-red {
-            background: linear-gradient(135deg, #ef4444, #b91c1c);
-        }
+        .btn:hover { opacity: 0.9; }
+        .btn:active { transform: scale(0.98); }
+        .btn-green { background: linear-gradient(135deg, #22c55e, #15803d); }
+        .btn-yellow { background: linear-gradient(135deg, #eab308, #a16207); }
+        .btn-purple { background: linear-gradient(135deg, #a855f7, #6b21a8); }
+        .btn-red { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+        .btn-cyan { background: linear-gradient(135deg, #06b6d4, #0891b2); }
 
         #status {
-            margin: 10px 0;
-            font-size: 1.1rem;
+            margin: 8px 0;
+            font-size: 1.05rem;
             font-weight: 500;
             text-align: center;
-            height: 24px;
+            min-height: 28px;
         }
 
-        /* Tabuleiro Adaptável para Celular */
+        .rule-badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.1);
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            color: #38bdf8;
+            margin-top: 4px;
+        }
+
+        /* Tabuleiro Adaptável */
         #board-container {
             width: 100%;
-            max-width: 450px;
+            max-width: 440px;
             aspect-ratio: 1 / 1;
             padding: 8px;
             background: #020617;
             border-radius: 16px;
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+            position: relative;
         }
 
         #board {
             display: grid;
-            grid-template-columns: repeat(8, 100%);
-            grid-template-rows: repeat(8, 100%);
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
             width: 100%;
             height: 100%;
             border-radius: 8px;
             overflow: hidden;
+            position: relative;
+            transition: transform 0.5s ease;
+        }
+
+        /* Inversão para a visão do Jogador 2 */
+        #board.flipped {
+            transform: rotate(180deg);
         }
 
         .cell {
@@ -116,13 +185,8 @@
             cursor: pointer;
         }
 
-        .dark-cell {
-            background-color: var(--board-dark);
-        }
-
-        .light-cell {
-            background-color: var(--board-light);
-        }
+        .dark-cell { background-color: var(--board-dark); }
+        .light-cell { background-color: var(--board-light); }
 
         /* Peças Modernas */
         .piece {
@@ -130,13 +194,19 @@
             height: 80%;
             border-radius: 50%;
             position: relative;
-            transition: all 0.2s ease;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.4);
             display: flex;
             align-items: center;
             justify-content: center;
             -webkit-user-select: none;
             user-select: none;
+            z-index: 2;
+            transition: transform 0.15s ease;
+        }
+
+        /* Desvira a peça/coroa se o tabuleiro estiver invertido */
+        #board.flipped .piece {
+            transform: rotate(180deg);
         }
 
         .piece::after {
@@ -144,113 +214,461 @@
             width: 60%;
             height: 60%;
             border-radius: 50%;
-            border: 2px rgba(255,255,255,0.2) dashed;
+            border: 2px rgba(255,255,255,0.25) dashed;
         }
 
-        .p1-piece {
-            background: radial-gradient(circle at 30% 30%, #ff6b6b, var(--player1-color));
-        }
+        .p1-piece { background: radial-gradient(circle at 30% 30%, #ff6b6b, var(--player1-color)); }
+        .p2-piece { background: radial-gradient(circle at 30% 30%, #60a5fa, var(--player2-color)); }
 
-        .p2-piece {
-            background: radial-gradient(circle at 30% 30%, #60a5fa, var(--player2-color));
-        }
-
-        /* Damas (Damas têm uma coroa sutil) */
         .piece.king::before {
             content: '👑';
             position: absolute;
             font-size: 1.2rem;
-            z-index: 2;
+            z-index: 3;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
         }
 
-        /* Efeitos Visuais */
         .piece.selected {
-            transform: scale(1.08);
+            transform: scale(1.12);
             box-shadow: 0 0 15px var(--selected-glow);
             border: 2px solid var(--selected-glow);
+            z-index: 4;
+        }
+
+        #board.flipped .piece.selected {
+            transform: rotate(180deg) scale(1.12);
+        }
+
+        /* Animações */
+        .piece.animating-slide {
+            transition: transform 0.3s ease-in-out !important;
+            z-index: 10 !important;
+        }
+
+        .piece.animating-jump {
+            animation: jumpArc 0.45s ease-in-out forwards !important;
+            z-index: 10 !important;
+        }
+
+        @keyframes jumpArc {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(calc(var(--delta-x) / 2), calc(var(--delta-y) / 2)) scale(1.45); box-shadow: 0 20px 25px rgba(0,0,0,0.6); }
+            100% { transform: translate(var(--delta-x), var(--delta-y)) scale(1); }
+        }
+
+        .piece.captured-fade { animation: fadeCaptured 0.3s ease forwards; }
+
+        @keyframes fadeCaptured {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.8; }
+            100% { transform: scale(0); opacity: 0; }
         }
 
         .highlight-move {
             position: absolute;
-            width: 30%;
-            height: 30%;
-            background-color: rgba(34, 197, 94, 0.6);
+            width: 32%;
+            height: 32%;
+            background-color: rgba(34, 197, 94, 0.7);
             border-radius: 50%;
             animation: pulse 1.5s infinite;
+            pointer-events: none;
+            z-index: 3;
         }
 
         @keyframes pulse {
-            0% { transform: scale(0.9); opacity: 0.6; }
-            50% { transform: scale(1.1); opacity: 0.9; }
-            100% { transform: scale(0.9); opacity: 0.6; }
+            0% { transform: scale(0.85); opacity: 0.6; }
+            50% { transform: scale(1.15); opacity: 0.95; }
+            100% { transform: scale(0.85); opacity: 0.6; }
         }
 
-        .disabled {
-            pointer-events: none;
-            opacity: 0.6;
-        }
+        .disabled { pointer-events: none; opacity: 0.6; }
+
+        #btn-reset { margin-top: 15px; max-width: 440px; display: none; }
+        #online-controls { display: none; margin-top: 10px; }
+        .room-code-display { font-size: 1.3rem; color: #22c55e; font-weight: bold; background: #020617; padding: 10px; border-radius: 8px; margin: 8px 0; border: 1px dashed #22c55e; letter-spacing: 2px; }
     </style>
 </head>
 <body>
 
-    <h1>Damas Online</h1>
+    <h1>Damas Modernas Pro</h1>
+    <p class="subtitle">Com Multi-jogadores Online, IA Minimax e Animações 3D</p>
 
     <div id="menu-conexao">
-        <p style="margin-bottom: 12px; color: #94a3b8;">Escolha seu lado para jogar:</p>
-        <button class="btn btn-red" id="btn-p1" onclick="selecionarJogador(1)">Entrar como Jogador 1 (Vermelho)</button>
-        <button class="btn" id="btn-p2" onclick="selecionarJogador(2)">Entrar como Jogador 2 (Azul)</button>
+        <div class="menu-group">
+            <label class="menu-label">Variante das Regras:</label>
+            <select id="select-regras">
+                <option value="brasileira">🇧🇷 Damas Brasileiras (Dama Voadora / Captura Obrigatória)</option>
+                <option value="inglesa">🇬🇧 Damas Inglesas / Draughts (Dama Curta 1 Casa)</option>
+            </select>
+        </div>
+
+        <div class="menu-group">
+            <label class="menu-label">🌐 Modo Multijogador Online:</label>
+            <button class="btn btn-cyan" onclick="exibirOpcoesOnline()">Jogar Online com Amigo 🌐</button>
+            
+            <div id="online-controls">
+                <button class="btn btn-green" onclick="criarSalaOnline()">Criar Nova Sala 🎲</button>
+                
+                <div id="room-code-box" style="display:none;">
+                    <span style="font-size:0.8rem; color:#cbd5e1;">Código da Sala:</span>
+                    <div id="my-room-code" class="room-code-display">---</div>
+                    <button class="btn btn-yellow" onclick="copiarLinkConvite()">Copiar Link de Convite 📋</button>
+                    <span style="font-size:0.75rem; color:#94a3b8; display:block; margin-top:4px;">Aguardando o adversário entrar pelo link...</span>
+                </div>
+
+                <div style="margin-top: 12px; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 8px;">
+                    <span style="font-size:0.8rem; color:#cbd5e1; display:block; margin-bottom:4px;">Ou digite o código de 4 dígitos:</span>
+                    <input type="text" id="input-room-code" maxlength="4" placeholder="Ex: 4829" />
+                    <button class="btn btn-yellow" onclick="entrarNaSalaPorCodigo()">Entrar com Código 🚀</button>
+                </div>
+            </div>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 12px 0;">
+
+        <div class="menu-group">
+            <label class="menu-label">Modo Contra IA (Computador):</label>
+            <button class="btn btn-green" onclick="iniciarJogoIA('facil')">IA - Fácil 🟢</button>
+            <button class="btn btn-yellow" onclick="iniciarJogoIA('dificil')">IA - Difícil 🟡</button>
+            <button class="btn btn-purple" onclick="iniciarJogoIA('profissional')">IA - Profissional 🔴</button>
+        </div>
+
+        <button class="btn btn-red" onclick="iniciarJogoLocal()">Jogar com Amigo (Mesmo Aparelho) 👥</button>
+
+        <span class="credits-tag">Desenvolvido por Thomas Guedes</span>
     </div>
 
-    <div id="status">Selecione um jogador para começar...</div>
+    <div id="status">Selecione as opções e inicie a partida...</div>
 
-    <div id="board-container" class="disabled" id="game-area">
+    <div id="board-container" class="disabled">
         <div id="board"></div>
     </div>
 
+    <button id="btn-reset" class="btn btn-red" onclick="resetarJogo()">Voltar ao Menu Principal</button>
+
     <script>
-        // Configurações do Jogo
-        let meuLado = null; // 1 ou 2
-        let turnoAtual = 1; // Vermelho começa
+        // CONFIGURAÇÃO DOS SERVIDORES STUN DO GOOGLE
+        const peerConfig = {
+            config: {
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' },
+                    { urls: 'stun:stun2.l.google.com:19302' }
+                ]
+            }
+        };
+
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function tocarSom(tipo) {
+            initAudio();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+
+            if (tipo === 'move') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.exponentialRampToValueAtTime(80, now + 0.08);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (tipo === 'capture') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(120, now + 0.12);
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            } else if (tipo === 'king') {
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc1.type = 'sine';
+                osc2.type = 'triangle';
+                osc1.frequency.setValueAtTime(440, now);
+                osc1.frequency.setValueAtTime(659.25, now + 0.1);
+                osc2.frequency.setValueAtTime(554.37, now);
+                osc2.frequency.setValueAtTime(880, now + 0.1);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + 0.3);
+                osc2.stop(now + 0.3);
+            }
+        }
+
+        let peer = null;
+        let conn = null;
+        let modoOnline = false;
+        let meuNumJogador = 1; 
+        let codigoSalaAtual = "";
+
+        let varianteJogo = 'brasileira';
+        let modoIA = false;
+        let dificuldadeIA = 'facil';
+        let turnoAtual = 1;
         let pecaSelecionada = null;
         let jogadasPossiveis = [];
+        let jogoAtivo = false;
+        let emAnimacao = false;
 
-        // Matriz do tabuleiro: 0=vazio, 1=P1, 2=P2, 3=P1 Dama, 4=P2 Dama
-        let tabuleiro = [
-            [0, 2, 0, 2, 0, 2, 0, 2],
-            [2, 0, 2, 0, 2, 0, 2, 0],
-            [0, 2, 0, 2, 0, 2, 0, 2],
-            [0, 0, 0, 0, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0, 0, 0, 0],
-            [1, 0, 1, 0, 1, 0, 1, 0],
-            [0, 1, 0, 1, 0, 1, 0, 1],
-            [1, 0, 1, 0, 1, 0, 1, 0]
-        ];
+        let tabuleiro = [];
 
         const boardElement = document.getElementById('board');
         const statusElement = document.getElementById('status');
+        const menuElement = document.getElementById('menu-conexao');
+        const boardContainer = document.getElementById('board-container');
+        const btnReset = document.getElementById('btn-reset');
 
-        function selecionarJogador(lado) {
-            meuLado = lado;
-            document.getElementById('menu-conexao').style.display = 'none';
-            document.getElementById('board-container').classList.remove('disabled');
-            
-            // Simulação de aviso. No sistema real, o WebSocket diria se o outro já entrou.
+        window.addEventListener('load', () => {
+            const params = new URLSearchParams(window.location.search);
+            const salaUrl = params.get('sala');
+            if (salaUrl) {
+                exibirOpcoesOnline();
+                document.getElementById('input-room-code').value = salaUrl;
+                statusElement.innerText = "Link detectado! Clique no botão abaixo para entrar...";
+            }
+        });
+
+        function exibirOpcoesOnline() {
+            const el = document.getElementById('online-controls');
+            el.style.display = el.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function gerarCodigoCurto() {
+            return Math.floor(1000 + Math.random() * 9000).toString();
+        }
+
+        function criarSalaOnline() {
+            initAudio();
+            codigoSalaAtual = gerarCodigoCurto();
+            const peerIdCompleto = "damas-pro-" + codigoSalaAtual;
+
+            peer = new Peer(peerIdCompleto, peerConfig);
+            statusElement.innerText = "Criando sala online...";
+
+            peer.on('open', () => {
+                document.getElementById('room-code-box').style.display = 'block';
+                document.getElementById('my-room-code').innerText = codigoSalaAtual;
+                statusElement.innerText = "Aguardando adversário conectar...";
+            });
+
+            peer.on('connection', (c) => {
+                conn = c;
+                meuNumJogador = 1; 
+                modoOnline = true;
+                configurarEventosConexao();
+            });
+
+            peer.on('error', (err) => {
+                if (err.type === 'unavailable-id') {
+                    criarSalaOnline();
+                } else {
+                    statusElement.innerText = "Erro ao criar sala. Tente novamente.";
+                }
+            });
+        }
+
+        function copiarLinkConvite() {
+            const urlBase = window.location.href.split('?')[0];
+            const linkCompleto = `${urlBase}?sala=${codigoSalaAtual}`;
+            navigator.clipboard.writeText(linkCompleto);
+            alert("Link copiado! Envie este link para o seu amigo pelo WhatsApp.");
+        }
+
+        function entrarNaSalaPorCodigo() {
+            initAudio();
+            const code = document.getElementById('input-room-code').value.trim();
+            if (!code) {
+                alert("Por favor, digite ou cole o código da sala!");
+                return;
+            }
+
+            statusElement.innerText = "Conectando à sala...";
+            peer = new Peer(peerConfig);
+
+            peer.on('open', () => {
+                const targetPeerId = "damas-pro-" + code;
+                conn = peer.connect(targetPeerId);
+                meuNumJogador = 2; 
+                modoOnline = true;
+                configurarEventosConexao();
+            });
+
+            peer.on('error', () => {
+                statusElement.innerText = "Erro ao tentar conectar. Verifique o código!";
+            });
+        }
+
+        function configurarEventosConexao() {
+            conn.on('open', () => {
+                statusElement.innerText = "Conectado! Carregando jogo...";
+                if (meuNumJogador === 1) {
+                    varianteJogo = document.getElementById('select-regras').value;
+                    conn.send({ tipo: 'start', regras: varianteJogo });
+                    iniciarJogoRede();
+                }
+            });
+
+            conn.on('data', (data) => {
+                if (data.tipo === 'start') {
+                    varianteJogo = data.regras;
+                    iniciarJogoRede();
+                } else if (data.tipo === 'move') {
+                    executarMovimentoComAnimacao(data.movimento, true);
+                }
+            });
+
+            conn.on('close', () => {
+                alert("O outro jogador desconectou.");
+                resetarJogo();
+            });
+        }
+
+        function iniciarJogoRede() {
+            modoIA = false;
+            turnoAtual = 1;
+            jogoAtivo = true;
+            emAnimacao = false;
+
+            // Ajusta a rotação da visão se for o Jogador 2
+            if (meuNumJogador === 2) {
+                boardElement.classList.add('flipped');
+            } else {
+                boardElement.classList.remove('flipped');
+            }
+
+            inicializarTabuleiro();
+            menuElement.style.display = 'none';
+            boardContainer.classList.remove('disabled');
+            btnReset.style.display = 'block';
+
             atualizarStatus();
             renderBoard();
         }
 
+        function inicializarTabuleiro() {
+            tabuleiro = [
+                [0, 2, 0, 2, 0, 2, 0, 2],
+                [2, 0, 2, 0, 2, 0, 2, 0],
+                [0, 2, 0, 2, 0, 2, 0, 2],
+                [0, 0, 0, 0, 0, 0, 0, 0],
+                [0, 0, 0, 0, 0, 0, 0, 0],
+                [1, 0, 1, 0, 1, 0, 1, 0],
+                [0, 1, 0, 1, 0, 1, 0, 1],
+                [1, 0, 1, 0, 1, 0, 1, 0]
+            ];
+        }
+
+        function iniciarJogoIA(nivel) {
+            initAudio();
+            modoOnline = false;
+            meuNumJogador = 1;
+            boardElement.classList.remove('flipped');
+            varianteJogo = document.getElementById('select-regras').value;
+            dificuldadeIA = nivel;
+            modoIA = true;
+            turnoAtual = 1;
+            jogoAtivo = true;
+            emAnimacao = false;
+
+            inicializarTabuleiro();
+            menuElement.style.display = 'none';
+            boardContainer.classList.remove('disabled');
+            btnReset.style.display = 'block';
+
+            atualizarStatus();
+            renderBoard();
+        }
+
+        function iniciarJogoLocal() {
+            initAudio();
+            modoOnline = false;
+            meuNumJogador = 1;
+            boardElement.classList.remove('flipped');
+            varianteJogo = document.getElementById('select-regras').value;
+            modoIA = false;
+            turnoAtual = 1;
+            jogoAtivo = true;
+            emAnimacao = false;
+
+            inicializarTabuleiro();
+            menuElement.style.display = 'none';
+            boardContainer.classList.remove('disabled');
+            btnReset.style.display = 'block';
+
+            atualizarStatus();
+            renderBoard();
+        }
+
+        function resetarJogo() {
+            jogoAtivo = false;
+            emAnimacao = false;
+            if (conn) { conn.close(); conn = null; }
+            modoOnline = false;
+            boardElement.classList.remove('flipped');
+
+            window.history.replaceState({}, document.title, window.location.pathname);
+
+            document.getElementById('room-code-box').style.display = 'none';
+            menuElement.style.display = 'block';
+            boardContainer.classList.add('disabled');
+            btnReset.style.display = 'none';
+            statusElement.innerHTML = 'Selecione as opções e inicie a partida...';
+            pecaSelecionada = null;
+            jogadasPossiveis = [];
+            renderBoard();
+        }
+
         function atualizarStatus() {
-            if (turnoAtual === meuLado) {
-                statusElement.innerHTML = `Seu turno! (<span style="color: ${meuLado === 1 ? 'var(--player1-color)' : 'var(--player2-color)'}">${meuLado === 1 ? 'Vermelho' : 'Azul'}</span>)`;
+            if (!jogoAtivo) return;
+
+            const nomeVariante = varianteJogo === 'brasileira' ? 'Brasileiras 🇧🇷' : 'Inglesas 🇬🇧';
+            const badge = `<br><span class="rule-badge">Regras: ${nomeVariante}</span>`;
+
+            if (modoOnline) {
+                if (turnoAtual === meuNumJogador) {
+                    statusElement.innerHTML = `Sua vez! (${meuNumJogador === 1 ? '<span style="color:var(--player1-color)">Vermelho</span>' : '<span style="color:var(--player2-color)">Azul</span>'})${badge}`;
+                } else {
+                    statusElement.innerHTML = `Vez do Adversário (${meuNumJogador === 1 ? '<span style="color:var(--player2-color)">Azul</span>' : '<span style="color:var(--player1-color)">Vermelho</span>'})...${badge}`;
+                }
+            } else if (modoIA) {
+                if (turnoAtual === 1) {
+                    statusElement.innerHTML = `Sua vez! (<span style="color: var(--player1-color)">Vermelho</span>)${badge}`;
+                } else {
+                    statusElement.innerHTML = `IA Pensando (${dificuldadeIA.toUpperCase()})...${badge}`;
+                }
             } else {
-                statusElement.innerHTML = `Aguardando jogada do Jogador ${turnoAtual}...`;
+                statusElement.innerHTML = `Turno do Jogador ${turnoAtual} (<span style="color: ${turnoAtual === 1 ? 'var(--player1-color)' : 'var(--player2-color)'}">${turnoAtual === 1 ? 'Vermelho' : 'Azul'}</span>)${badge}`;
             }
         }
 
         function renderBoard() {
             boardElement.innerHTML = '';
-            boardElement.style.gridTemplateColumns = 'repeat(8, 1fr)';
-            boardElement.style.gridTemplateRows = 'repeat(8, 1fr)';
 
             for (let r = 0; r < 8; r++) {
                 for (let c = 0; c < 8; c++) {
@@ -258,11 +676,12 @@
                     cell.className = `cell ${(r + c) % 2 === 0 ? 'light-cell' : 'dark-cell'}`;
                     cell.dataset.row = r;
                     cell.dataset.col = c;
-
+                    
                     const valor = tabuleiro[r][c];
                     if (valor > 0) {
                         const piece = document.createElement('div');
                         piece.className = `piece ${valor === 1 || valor === 3 ? 'p1-piece' : 'p2-piece'}`;
+                        piece.id = `piece-${r}-${c}`;
                         if (valor === 3 || valor === 4) piece.classList.add('king');
                         
                         if (pecaSelecionada && pecaSelecionada.r === r && pecaSelecionada.c === c) {
@@ -272,7 +691,6 @@
                         cell.appendChild(piece);
                     }
 
-                    // Destacar movimentos possíveis
                     if (jogadasPossiveis.some(m => m.toR === r && m.toC === c)) {
                         const highlight = document.createElement('div');
                         highlight.className = 'highlight-move';
@@ -286,23 +704,36 @@
         }
 
         function ligarCliqueCelula(r, c) {
-            // Só joga se for o turno do jogador
-            if (turnoAtual !== meuLado) return;
+            if (!jogoAtivo || emAnimacao) return;
+
+            if (modoOnline && turnoAtual !== meuNumJogador) return;
+            if (modoIA && turnoAtual === 2) return;
 
             const valor = tabuleiro[r][c];
+            const ehTurnoP1 = turnoAtual === 1 && (valor === 1 || valor === 3);
+            const ehTurnoP2 = turnoAtual === 2 && (valor === 2 || valor === 4);
 
-            // Se clicou em uma peça própria, seleciona
-            if (valor > 0 && ((meuLado === 1 && (valor === 1 || valor === 3)) || (meuLado === 2 && (valor === 2 || valor === 4)))) {
+            if (valor > 0 && (ehTurnoP1 || ehTurnoP2)) {
                 pecaSelecionada = { r, c };
-                calcularMovimentos(r, c);
+                
+                let todasCapturas = obterTodasCapturasDoJogador(tabuleiro, turnoAtual, varianteJogo);
+                
+                if (varianteJogo === 'brasileira' && todasCapturas.length > 0) {
+                    jogadasPossiveis = todasCapturas.filter(m => m.fromR === r && m.fromC === c);
+                } else {
+                    jogadasPossiveis = obterMovimentosValidos(tabuleiro, r, c, varianteJogo);
+                }
+
                 renderBoard();
                 return;
             }
 
-            // Se já tem peça selecionada e clicou em um movimento válido
             const movimento = jogadasPossiveis.find(m => m.toR === r && m.toC === c);
             if (pecaSelecionada && movimento) {
-                executarMovimento(movimento);
+                if (modoOnline && conn) {
+                    conn.send({ tipo: 'move', movimento: movimento });
+                }
+                executarMovimentoComAnimacao(movimento);
             } else {
                 pecaSelecionada = null;
                 jogadasPossiveis = [];
@@ -310,68 +741,348 @@
             }
         }
 
-        function calcularMovimentos(r, c) {
-            jogadasPossiveis = [];
-            const valor = tabuleiro[r][c];
+        function obterMovimentosValidos(grid, r, c, regras) {
+            const movimentos = [];
+            const valor = grid[r][c];
+            if (valor === 0) return movimentos;
+
+            const isP1 = valor === 1 || valor === 3;
             const isKing = valor === 3 || valor === 4;
-            
-            // Direções de movimento (P1 sobe [-1], P2 desce [1])
-            let direcoes = [];
-            if (valor === 1 || isKing) direcoes.push({dr: -1, dc: -1}, {dr: -1, dc: 1});
-            if (valor === 2 || isKing) direcoes.push({dr: 1, dc: -1}, {dr: 1, dc: 1});
 
-            direcoes.forEach(d => {
-                let targetR = r + d.dr;
-                let targetC = c + d.dc;
+            if (regras === 'brasileira') {
+                if (isKing) {
+                    const dirs = [{dr: -1, dc: -1}, {dr: -1, dc: 1}, {dr: 1, dc: -1}, {dr: 1, dc: 1}];
+                    dirs.forEach(d => {
+                        let step = 1;
+                        let pecaEncontrada = null;
 
-                if (targetR >= 0 && targetR < 8 && targetC >= 0 && targetC < 8) {
-                    let alvo = tabuleiro[targetR][targetC];
-                    // Movimento simples vazio
-                    if (alvo === 0) {
-                        jogadasPossiveis.push({ fromR: r, fromC: c, toR: targetR, toC: targetC, comeu: null });
-                    } 
-                    // Movimento de captura (comer peça)
-                    else if ((meuLado === 1 && (alvo === 2 || alvo === 4)) || (meuLado === 2 && (alvo === 1 || alvo === 3))) {
-                        let jumpR = targetR + d.dr;
-                        let jumpC = targetC + d.dc;
-                        if (jumpR >= 0 && jumpR < 8 && jumpC >= 0 && jumpC < 8 && tabuleiro[jumpR][jumpC] === 0) {
-                            jogadasPossiveis.push({ fromR: r, fromC: c, toR: jumpR, toC: jumpC, comeu: { r: targetR, c: targetC } });
+                        while (true) {
+                            let tr = r + d.dr * step;
+                            let tc = c + d.dc * step;
+
+                            if (tr < 0 || tr >= 8 || tc < 0 || tc >= 8) break;
+
+                            let alvo = grid[tr][tc];
+                            if (!pecaEncontrada) {
+                                if (alvo === 0) {
+                                    movimentos.push({ fromR: r, fromC: c, toR: tr, toC: tc, comeu: null });
+                                } else {
+                                    const ehInimigo = isP1 ? (alvo === 2 || alvo === 4) : (alvo === 1 || alvo === 3);
+                                    if (ehInimigo) {
+                                        pecaEncontrada = { r: tr, c: tc };
+                                    } else {
+                                        break;
+                                    }
+                                }
+                            } else {
+                                if (alvo === 0) {
+                                    movimentos.push({ fromR: r, fromC: c, toR: tr, toC: tc, comeu: pecaEncontrada });
+                                } else {
+                                    break;
+                                }
+                            }
+                            step++;
+                        }
+                    });
+                } else {
+                    let dirMover = isP1 ? [{dr: -1, dc: -1}, {dr: -1, dc: 1}] : [{dr: 1, dc: -1}, {dr: 1, dc: 1}];
+                    let dirComer = [{dr: -1, dc: -1}, {dr: -1, dc: 1}, {dr: 1, dc: -1}, {dr: 1, dc: 1}];
+
+                    dirMover.forEach(d => {
+                        let tr = r + d.dr, tc = c + d.dc;
+                        if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8 && grid[tr][tc] === 0) {
+                            movimentos.push({ fromR: r, fromC: c, toR: tr, toC: tc, comeu: null });
+                        }
+                    });
+
+                    dirComer.forEach(d => {
+                        let tr = r + d.dr, tc = c + d.dc;
+                        let jr = r + d.dr * 2, jc = c + d.dc * 2;
+
+                        if (jr >= 0 && jr < 8 && jc >= 0 && jc < 8 && grid[jr][jc] === 0) {
+                            let alvo = grid[tr][tc];
+                            const ehInimigo = isP1 ? (alvo === 2 || alvo === 4) : (alvo === 1 || alvo === 3);
+                            if (ehInimigo) {
+                                movimentos.push({ fromR: r, fromC: c, toR: jr, toC: jc, comeu: { r: tr, c: tc } });
+                            }
+                        }
+                    });
+                }
+            } else if (regras === 'inglesa') {
+                let dirs = isKing ? [{dr: -1, dc: -1}, {dr: -1, dc: 1}, {dr: 1, dc: -1}, {dr: 1, dc: 1}] : (isP1 ? [{dr: -1, dc: -1}, {dr: -1, dc: 1}] : [{dr: 1, dc: -1}, {dr: 1, dc: 1}]);
+
+                dirs.forEach(d => {
+                    let tr = r + d.dr, tc = c + d.dc;
+                    let jr = r + d.dr * 2, jc = c + d.dc * 2;
+
+                    if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
+                        let alvo = grid[tr][tc];
+                        if (alvo === 0) {
+                            movimentos.push({ fromR: r, fromC: c, toR: tr, toC: tc, comeu: null });
+                        } else if (jr >= 0 && jr < 8 && jc >= 0 && jc < 8 && grid[jr][jc] === 0) {
+                            const ehInimigo = isP1 ? (alvo === 2 || alvo === 4) : (alvo === 1 || alvo === 3);
+                            if (ehInimigo) {
+                                movimentos.push({ fromR: r, fromC: c, toR: jr, toC: jc, comeu: { r: tr, c: tc } });
+                            }
                         }
                     }
-                }
-            });
-        }
-
-        function executarMovimento(mov) {
-            let peca = tabuleiro[mov.fromR][mov.fromC];
-            
-            // Transforma em Dama ao chegar no fim
-            if (meuLado === 1 && mov.toR === 0) peca = 3;
-            if (meuLado === 2 && mov.toR === 7) peca = 4;
-
-            // Atualiza posições
-            tabuleiro[mov.fromR][mov.fromC] = 0;
-            tabuleiro[mov.toR][mov.toC] = peca;
-
-            if (mov.comeu) {
-                tabuleiro[mov.comeu.r][mov.comeu.c] = 0;
+                });
             }
 
-            // Reseta seleções
+            return movimentos;
+        }
+
+        function obterTodasCapturasDoJogador(grid, jogador, regras) {
+            let capturas = [];
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    let val = grid[r][c];
+                    let pertence = (jogador === 1 && (val === 1 || val === 3)) || (jogador === 2 && (val === 2 || val === 4));
+                    if (pertence) {
+                        let movs = obterMovimentosValidos(grid, r, c, regras);
+                        capturas = capturas.concat(movs.filter(m => m.comeu !== null));
+                    }
+                }
+            }
+            return capturas;
+        }
+
+        function obterTodasJogadasDoJogador(grid, jogador, regras) {
+            let todas = [];
+            let capturas = obterTodasCapturasDoJogador(grid, jogador, regras);
+
+            if (regras === 'brasileira' && capturas.length > 0) {
+                return capturas;
+            }
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    let val = grid[r][c];
+                    let pertence = (jogador === 1 && (val === 1 || val === 3)) || (jogador === 2 && (val === 2 || val === 4));
+                    if (pertence) {
+                        let movs = obterMovimentosValidos(grid, r, c, regras);
+                        todas = todas.concat(movs);
+                    }
+                }
+            }
+            return todas;
+        }
+
+        function executarMovimentoComAnimacao(mov, vemsenDaRede = false) {
+            emAnimacao = true;
             pecaSelecionada = null;
             jogadasPossiveis = [];
-            
-            // Passa o turno
+
+            const pElem = document.getElementById(`piece-${mov.fromR}-${mov.fromC}`);
+            if (!pElem) {
+                concluirMovimento(mov);
+                return;
+            }
+
+            if (mov.comeu) {
+                tocarSom('capture');
+            } else {
+                tocarSom('move');
+            }
+
+            const fromCell = pElem.parentElement;
+            const toCell = document.querySelector(`.cell[data-row="${mov.toR}"][data-col="${mov.toC}"]`);
+
+            const fromRect = fromCell.getBoundingClientRect();
+            const toRect = toCell.getBoundingClientRect();
+
+            // Ajuste no cálculo de deslocamento se o tabuleiro estiver invertido para o jogador 2
+            let deltaX = toRect.left - fromRect.left;
+            let deltaY = toRect.top - fromRect.top;
+
+            if (meuNumJogador === 2) {
+                deltaX = -deltaX;
+                deltaY = -deltaY;
+            }
+
+            if (mov.comeu) {
+                pElem.style.setProperty('--delta-x', `${deltaX}px`);
+                pElem.style.setProperty('--delta-y', `${deltaY}px`);
+                pElem.classList.add('animating-jump');
+
+                const capturedElem = document.getElementById(`piece-${mov.comeu.r}-${mov.comeu.c}`);
+                if (capturedElem) {
+                    setTimeout(() => {
+                        capturedElem.classList.add('captured-fade');
+                    }, 180);
+                }
+
+                setTimeout(() => {
+                    concluirMovimento(mov);
+                }, 460);
+            } else {
+                pElem.classList.add('animating-slide');
+                pElem.style.transform = meuNumJogador === 2 
+                    ? `rotate(180deg) translate(${deltaX}px, ${deltaY}px)` 
+                    : `translate(${deltaX}px, ${deltaY}px)`;
+
+                setTimeout(() => {
+                    concluirMovimento(mov);
+                }, 310);
+            }
+        }
+
+        function concluirMovimento(mov) {
+            let pecaAntes = tabuleiro[mov.fromR][mov.fromC];
+            tabuleiro = aplicarMovimentoNoGrid(tabuleiro, mov);
+            let pecaDepois = tabuleiro[mov.toR][mov.toC];
+
+            if ((pecaAntes === 1 && pecaDepois === 3) || (pecaAntes === 2 && pecaDepois === 4)) {
+                tocarSom('king');
+            }
+
+            emAnimacao = false;
+
+            if (checarFimDeJogo()) return;
+
+            if (mov.comeu) {
+                let sequenciaCapturas = obterMovimentosValidos(tabuleiro, mov.toR, mov.toC, varianteJogo).filter(m => m.comeu !== null);
+                if (sequenciaCapturas.length > 0) {
+                    pecaSelecionada = { r: mov.toR, c: mov.toC };
+                    jogadasPossiveis = sequenciaCapturas;
+                    renderBoard();
+
+                    if (modoIA && turnoAtual === 2) {
+                        setTimeout(() => {
+                            let proxima = sequenciaCapturas[Math.floor(Math.random() * sequenciaCapturas.length)];
+                            executarMovimentoComAnimacao(proxima);
+                        }, 400);
+                    }
+                    return;
+                }
+            }
+
             turnoAtual = turnoAtual === 1 ? 2 : 1;
-            
             atualizarStatus();
             renderBoard();
 
-            // =================================================================
-            // NOTA PARA O MULTIPLAYER REAL:
-            // Aqui você enviaria o objeto 'mov' para o servidor via WebSocket.
-            // Exemplo: socket.emit('jogada', mov);
-            // =================================================================
+            if (modoIA && turnoAtual === 2) {
+                setTimeout(processarTurnoIA, 400);
+            }
+        }
+
+        function aplicarMovimentoNoGrid(grid, mov) {
+            let novoGrid = grid.map(row => [...row]);
+            let peca = novoGrid[mov.fromR][mov.fromC];
+
+            if (peca === 1 && mov.toR === 0) peca = 3;
+            if (peca === 2 && mov.toR === 7) peca = 4;
+
+            novoGrid[mov.fromR][mov.fromC] = 0;
+            novoGrid[mov.toR][mov.toC] = peca;
+
+            if (mov.comeu) {
+                novoGrid[mov.comeu.r][mov.comeu.c] = 0;
+            }
+
+            return novoGrid;
+        }
+
+        function checarFimDeJogo() {
+            let jogadasProximo = obterTodasJogadasDoJogador(tabuleiro, turnoAtual === 1 ? 2 : 1, varianteJogo);
+            if (jogadasProximo.length === 0) {
+                let vencedor = turnoAtual === 1 ? "Vermelho" : "Azul";
+                alert(`🎉 Fim de Jogo! O Jogador ${vencedor} venceu a partida!\nJogo desenvolvido por Thomas Guedes.`);
+                jogoAtivo = false;
+                return true;
+            }
+            return false;
+        }
+
+        function processarTurnoIA() {
+            if (!jogoAtivo || emAnimacao) return;
+
+            let jogadas = obterTodasJogadasDoJogador(tabuleiro, 2, varianteJogo);
+            if (jogadas.length === 0) return;
+
+            let jogadaEscolhida = null;
+
+            if (dificuldadeIA === 'facil') {
+                jogadaEscolhida = jogadas[Math.floor(Math.random() * jogadas.length)];
+            } else if (dificuldadeIA === 'dificil') {
+                let capturas = jogadas.filter(m => m.comeu !== null);
+                if (capturas.length > 0) {
+                    jogadaEscolhida = capturas[Math.floor(Math.random() * capturas.length)];
+                } else {
+                    jogadaEscolhida = jogadas[Math.floor(Math.random() * jogadas.length)];
+                }
+            } else if (dificuldadeIA === 'profissional') {
+                jogadaEscolhida = iaProfissional(jogadas);
+            }
+
+            if (jogadaEscolhida) {
+                executarMovimentoComAnimacao(jogadaEscolhida);
+            }
+        }
+
+        function iaProfissional(jogadas) {
+            let melhorValor = -Infinity;
+            let melhores = [];
+
+            for (let mov of jogadas) {
+                let tempGrid = aplicarMovimentoNoGrid(tabuleiro, mov);
+                let val = minimax(tempGrid, 3, -Infinity, Infinity, false);
+
+                if (val > melhorValor) {
+                    melhorValor = val;
+                    melhores = [mov];
+                } else if (val === melhorValor) {
+                    melhores.push(mov);
+                }
+            }
+
+            return melhores[Math.floor(Math.random() * melhores.length)];
+        }
+
+        function avaliarTabuleiro(grid) {
+            let score = 0;
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    let v = grid[r][c];
+                    if (v === 2) score += 10 + r;
+                    if (v === 4) score += 28;
+                    if (v === 1) score -= (10 + (7 - r));
+                    if (v === 3) score -= 28;
+                }
+            }
+            return score;
+        }
+
+        function minimax(grid, profundidade, alfa, beta, ehMax) {
+            if (profundidade === 0) return avaliarTabuleiro(grid);
+
+            if (ehMax) {
+                let maxEval = -Infinity;
+                let jogadas = obterTodasJogadasDoJogador(grid, 2, varianteJogo);
+                if (jogadas.length === 0) return -1000;
+
+                for (let mov of jogadas) {
+                    let tempGrid = aplicarMovimentoNoGrid(grid, mov);
+                    let val = minimax(tempGrid, profundidade - 1, alfa, beta, false);
+                    maxEval = Math.max(maxEval, val);
+                    alfa = Math.max(alfa, val);
+                    if (beta <= alfa) break;
+                }
+                return maxEval;
+            } else {
+                let minEval = Infinity;
+                let jogadas = obterTodasJogadasDoJogador(grid, 1, varianteJogo);
+                if (jogadas.length === 0) return 1000;
+
+                for (let mov of jogadas) {
+                    let tempGrid = aplicarMovimentoNoGrid(grid, mov);
+                    let val = minimax(tempGrid, profundidade - 1, alfa, beta, true);
+                    minEval = Math.min(minEval, val);
+                    beta = Math.min(beta, val);
+                    if (beta <= alfa) break;
+                }
+                return minEval;
+            }
         }
     </script>
 </body>
